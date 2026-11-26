@@ -5,7 +5,7 @@ import wave
 import numpy as np
 
 SR = 44100
-DUR = float(sys.argv[1]) if len(sys.argv) > 1 else 48.0
+DUR = float(sys.argv[1]) if len(sys.argv) > 1 else 47.0
 OUT = sys.argv[2] if len(sys.argv) > 2 else "build/musica.wav"
 
 BEAT = 60 / 90          # 90 BPM, compás de 3/4

@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = os.path.dirname(os.path.abspath(__file__))
 A = lambda *p: os.path.join(ROOT, "assets", *p)
 W, H, FPS = 1080, 1920, 30
-DUR = 48.0
+DUR = 47.0
 XF = 0.6  # duración de los fundidos entre escenas
 
 GOLD_STOPS = [(0.0, (246, 228, 172)), (0.45, (214, 172, 92)), (0.7, (190, 142, 62)), (1.0, (236, 204, 128))]
@@ -405,13 +405,15 @@ PRODUCTS = [
 ]
 
 # (tipo, índice, inicio, fin)
-TIMELINE = [("intro", None, 0.0, 5.0)]
-t0 = 5.0 - XF
-for i, dur in enumerate([6.0, 6.0, 5.0, 5.0, 7.2, 5.0]):
+TIMELINE = [("intro", None, 0.0, 4.4)]
+t0 = 4.4 - XF
+for i, dur in enumerate([5.2, 5.0, 4.2, 4.2, 6.0, 4.2]):
     TIMELINE.append(("product", i, t0, t0 + dur))
     t0 += dur - XF
-TIMELINE.append(("custom", None, t0, t0 + 6.6))
-t0 += 6.6 - XF
+TIMELINE.append(("custom", None, t0, t0 + 5.2))
+t0 += 5.2 - XF
+TIMELINE.append(("b2b", None, t0, t0 + 7.2))   # tiendas: unos 7 s en pantalla
+t0 += 7.2 - XF
 TIMELINE.append(("outro", None, t0, DUR))
 
 S = {}  # recursos precalculados (por proceso)
@@ -482,6 +484,17 @@ def build():
         minis.append(prep_sprite(c, s, False))
     S["minis"] = minis
     S["c_title"] = text_img("Personalizables", font("script", 150))
+    # Diapositiva para tiendas: letra grande para que se lea bien en el móvil
+    S["b_ico"] = icon("tienda", 130)
+    S["b_q1"] = fit_text("¿Tienes una tienda?", "serif", 96, 960, fill=CREAM)
+    S["b_q2a"] = fit_text("¿Quieres colaborar", "script", 128, 980)
+    S["b_q2b"] = fit_text("con nosotros?", "script", 128, 980)
+    S["b_items"] = [fit_text(t, "sans600", 48, 900, fill=CREAM) for t in
+                    ["Precios especiales para tiendas", "Envíos a toda España y Europa"]]
+    S["b_cta"] = text_img("ESCRÍBENOS", font("sans700", 34), tracking=8, shadow=False)
+    tel = (CONTACT.get("telefono") or "").strip()
+    S["b_tel"] = (icon("telefono", 86), fit_text(tel, "sans700", 62, 760, fill=CREAM)) if tel else None
+    S["b_web"] = fit_text((CONTACT.get("tienda") or "") + "  ·  Mayoristas", "sans600", 42, 940, fill=SOFT)
     S["c_sub"] = fit_text("Cada pieza se crea a mano, a tu gusto", "serif-it", 44, 900, fill=CREAM)
     items = ["Colores a tu elección", "Piedras, flores y pan de oro", "Con nombre o dedicatoria"]
     S["c_items"] = [text_img(s, font("sans500", 40), fill=CREAM) for s in items]
@@ -711,11 +724,52 @@ def particles(fr, t, intensity=1.0):
         paste(fr, spr, x - spr.width / 2, y - spr.height / 2, a)
 
 
+def scene_b2b(t, dur):
+    fr = stage_frame(S["plain"])
+    y = 330
+    reveal(fr, S["b_ico"], W / 2, y, t, 0.2)
+    y += S["b_ico"].height + 30
+    reveal(fr, S["b_q1"], W / 2, y, t, 0.4)
+    y += S["b_q1"].height + 30
+    reveal(fr, S["b_q2a"], W / 2, y, t, 0.7, 0.9)
+    y += S["b_q2a"].height - 10
+    reveal(fr, S["b_q2b"], W / 2, y, t, 0.85, 0.9)
+    y += S["b_q2b"].height + 40
+    p = ease_out((t - 1.1) / 0.9)
+    dv = S["div"]
+    if p > 0:
+        paste_c(fr, dv.crop((int(dv.width / 2 * (1 - p)), 0, max(int(dv.width / 2 * (1 + p)), 1), dv.height)),
+                W / 2, y, p)
+    y += 70
+    bw = S["diamond"].width + 24 + max(it.width for it in S["b_items"])
+    for j, it in enumerate(S["b_items"]):
+        p = ease_out((t - 1.2 - j * 0.25) / 0.7)
+        x0 = W / 2 - bw / 2 - (1 - p) * 40
+        paste(fr, S["diamond"], x0, y + it.height / 2 - 10, p)
+        paste(fr, it, x0 + S["diamond"].width + 24, y, p)
+        y += it.height + 26
+    y += 40
+    reveal(fr, S["b_cta"], W / 2, y, t, 1.7)
+    y += S["b_cta"].height + 24
+    if S["b_tel"]:
+        ic, tx = S["b_tel"]
+        p = ease_out((t - 1.9) / 0.8)
+        bw2 = ic.width + 28 + tx.width
+        x0 = W / 2 - bw2 / 2
+        paste(fr, ic, x0, y + (1 - p) * 30, p)
+        paste(fr, tx, x0 + ic.width + 28, y + ic.height / 2 - tx.height / 2 + (1 - p) * 30, p)
+        y += ic.height + 30
+    reveal(fr, S["b_web"], W / 2, y, t, 2.1)
+    return fr
+
+
 def scene(kind, idx, t, dur):
     if kind == "intro":
         return scene_intro(t, dur)
     if kind == "product":
         return scene_product(idx, t, dur)
+    if kind == "b2b":
+        return scene_b2b(t, dur)
     if kind == "custom":
         return scene_custom(t, dur)
     return scene_outro(t, dur)
