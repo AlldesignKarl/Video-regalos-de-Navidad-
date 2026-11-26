@@ -244,6 +244,28 @@ def glow_sprite(r):
     return spr
 
 
+def logo_badge(size):
+    im = Image.open(A("logo-alldesign-karl.jpg")).convert("RGB")
+    cx, cy, r = 540, 560, 492
+    im = im.crop((cx - r, cy - r, cx + r, cy + r)).resize((size, size), Image.LANCZOS).convert("RGBA")
+    im.putalpha(rounded_mask(size, size, size // 2))
+    pad = 40
+    out = Image.new("RGBA", (size + 2 * pad, size + 2 * pad), (0, 0, 0, 0))
+    sh = Image.new("L", out.size, 0)
+    ImageDraw.Draw(sh).ellipse((pad, pad + 10, pad + size, pad + size + 10), fill=170)
+    shl = Image.new("RGBA", out.size, (0, 0, 0, 0))
+    shl.putalpha(sh.filter(ImageFilter.GaussianBlur(18)))
+    out.alpha_composite(shl)
+    ring = Image.new("L", (out.width * 3, out.height * 3), 0)
+    ImageDraw.Draw(ring).ellipse(((pad - 6) * 3, (pad - 6) * 3, (pad + size + 6) * 3, (pad + size + 6) * 3),
+                                 outline=255, width=9)
+    g = gold_gradient(out.width, out.height).convert("RGBA")
+    g.putalpha(ring.resize(out.size, Image.LANCZOS))
+    out.alpha_composite(g)
+    out.alpha_composite(im, (pad, pad))
+    return out
+
+
 # ---------------------------------------------------------------- iconos
 def icon(kind, size=74):
     ss = 4
@@ -469,9 +491,14 @@ def build():
     S["o_top"] = text_img("HECHOS A MANO CON CARIÑO", font("sans600", 27), tracking=7, shadow=False)
     S["o_t1"] = text_img("El regalo perfecto", font("serif", 80), fill=CREAM)
     S["o_t2"] = text_img("para esta Navidad", font("script", 124))
-    S["o_ped"] = text_img("PEDIDOS Y ENCARGOS", font("sans600", 27), tracking=7, shadow=False)
+    S["o_ped"] = text_img("PEDIDOS PERSONALIZADOS", font("sans600", 28), tracking=7, shadow=False)
+    S["o_shop_lbl"] = text_img("TIENDA ONLINE", font("sans600", 28), tracking=7, shadow=False)
+    shop = (CONTACT.get("tienda") or "").strip()
+    S["o_shop"] = (icon("tienda", 84), fit_text(shop, "sans600", 54, 760, fill=CREAM)) if shop else None
+    S["logo_big"] = logo_badge(330)
+    S["logo_mid"] = logo_badge(270)
     rows = []
-    for key in ("email", "tienda", "instagram", "telefono"):
+    for key in ("telefono", "email", "instagram"):
         val = (CONTACT.get(key) or "").strip()
         if val:
             rows.append((icon(key), fit_text(val, "sans500", 44, 740, fill=CREAM)))
@@ -614,47 +641,64 @@ def scene_custom(t, dur):
 
 def scene_outro(t, dur):
     fr = S["radial"].copy()
-    y = 400 - max(len(S["o_rows"]) - 3, 0) * 56
-    reveal(fr, S["o_top"], W / 2, y, t, 0.3)
-    reveal(fr, S["o_t1"], W / 2, y + 60, t, 0.5)
-    reveal(fr, S["o_t2"], W / 2, y + 170, t, 0.8, 1.0)
+    lg = S["logo_mid"]
+    p = ease_out((t - 0.1) / 1.0)
+    paste_c(fr, lg, W / 2, 220 + (1 - p) * 30, p)
+    y = 220 + lg.height + 10
+    reveal(fr, S["o_t1"], W / 2, y, t, 0.5)
+    reveal(fr, S["o_t2"], W / 2, y + 105, t, 0.8, 1.0)
     p = ease_out((t - 1.1) / 1.0)
     dv = S["div"]
     if p > 0:
         paste_c(fr, dv.crop((int(dv.width / 2 * (1 - p)), 0, max(int(dv.width / 2 * (1 + p)), 1), dv.height)),
-                W / 2, y + 360, p)
-    reveal(fr, S["o_ped"], W / 2, y + 430, t, 1.3)
+                W / 2, y + 285, p)
+    y += 345
+
+    def row(ic, tx, yy, start, x0=None):
+        p = ease_out((t - start) / 0.8)
+        bw = ic.width + 28 + tx.width
+        x0 = W / 2 - bw / 2 if x0 is None else x0
+        off = (1 - p) * 40
+        paste(fr, ic, x0 - off, yy, p)
+        paste(fr, tx, x0 + ic.width + 28 - off, yy + ic.height / 2 - tx.height / 2 + 2, p)
+
+    if S["o_shop"]:
+        reveal(fr, S["o_shop_lbl"], W / 2, y, t, 1.3)
+        row(*S["o_shop"], y + 50, 1.5)
+        y += 190
     rows = S["o_rows"]
     if rows:
-        bw = max(ic.width + 30 + tx.width for ic, tx in rows)
-        x0 = W / 2 - bw / 2
-        for j, (ic, tx) in enumerate(rows):
-            p = ease_out((t - 1.6 - j * 0.25) / 0.8)
-            yy = y + 510 + j * 112
-            off = (1 - p) * 40
-            paste(fr, ic, x0 - off, yy, p)
-            paste(fr, tx, x0 + ic.width + 30 - off, yy + ic.height / 2 - tx.height / 2 + 2, p)
-    yy = y + 510 + max(len(rows), 1) * 112 + 50
-    reveal(fr, S["o_end"], W / 2, yy, t, 2.8, 1.0)
+        reveal(fr, S["o_ped"], W / 2, y, t, 1.9)
+        bw = max(ic.width + 28 + tx.width for ic, tx in rows)
+        for k, (ic, tx) in enumerate(rows):
+            row(ic, tx, y + 52 + k * 104, 2.1 + k * 0.25, W / 2 - bw / 2)
+        y += 52 + len(rows) * 104 + 20
+    reveal(fr, S["o_end"], W / 2, y, t, 3.0, 1.0)
     return fr
 
 
 def scene_intro(t, dur):
     fr = S["radial"].copy()
-    reveal(fr, S["i_top"], W / 2, 560, t, 0.4)
-    p = ease_out((t - 0.7) / 1.4)
+    lg = S["logo_big"]
+    p = ease_out((t - 0.2) / 1.1)
+    sc = 0.9 + 0.1 * p
+    l2 = lg.resize((int(lg.width * sc), int(lg.height * sc)), Image.LANCZOS)
+    paste_c(fr, l2, W / 2, 250 + (lg.height - l2.height) / 2, p)
+    o = 200
+    reveal(fr, S["i_top"], W / 2, 560 + o, t, 0.8)
+    p = ease_out((t - 1.0) / 1.4)
     nav = S["i_nav"]
     sc = 0.92 + 0.08 * p
     nv = nav.resize((int(nav.width * sc), int(nav.height * sc)), Image.LANCZOS)
-    paste_c(fr, nv, W / 2, 650 + (nav.height - nv.height) / 2, p)
-    reveal(fr, S["i_year"], W / 2, 960, t, 1.4)
-    p = ease_out((t - 1.6) / 1.0)
+    paste_c(fr, nv, W / 2, 630 + o + (nav.height - nv.height) / 2, p)
+    reveal(fr, S["i_year"], W / 2, 930 + o, t, 1.6)
+    p = ease_out((t - 1.8) / 1.0)
     dv = S["div"]
     if p > 0:
         paste_c(fr, dv.crop((int(dv.width / 2 * (1 - p)), 0, max(int(dv.width / 2 * (1 + p)), 1), dv.height)),
-                W / 2, 1050, p)
-    reveal(fr, S["i_l1"], W / 2, 1120, t, 2.0)
-    reveal(fr, S["i_l2"], W / 2, 1192, t, 2.25)
+                W / 2, 1015 + o, p)
+    reveal(fr, S["i_l1"], W / 2, 1080 + o, t, 2.1)
+    reveal(fr, S["i_l2"], W / 2, 1150 + o, t, 2.35)
     return fr
 
 
