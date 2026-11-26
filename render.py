@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = os.path.dirname(os.path.abspath(__file__))
 A = lambda *p: os.path.join(ROOT, "assets", *p)
 W, H, FPS = 1080, 1920, 30
-DUR = 34.0
+DUR = 38.0
 XF = 0.6  # duración de los fundidos entre escenas
 
 GOLD_STOPS = [(0.0, (246, 228, 172)), (0.45, (214, 172, 92)), (0.7, (190, 142, 62)), (1.0, (236, 204, 128))]
@@ -410,6 +410,8 @@ t0 = 3.0 - XF
 for i, dur in enumerate([3.4, 3.2, 2.8, 2.8, 3.8, 2.8]):
     TIMELINE.append(("product", i, t0, t0 + dur))
     t0 += dur - XF
+TIMELINE.append(("creadores", None, t0, t0 + 4.4))
+t0 += 4.4 - XF
 TIMELINE.append(("custom", None, t0, t0 + 3.6))
 t0 += 3.6 - XF
 TIMELINE.append(("b2b", None, t0, t0 + 7.0))   # tiendas: unos 7 s en pantalla
@@ -484,6 +486,22 @@ def build():
         minis.append(prep_sprite(c, s, False))
     S["minis"] = minis
     S["c_title"] = text_img("Personalizables", font("script", 150))
+    # Creadores (madre e hijo)
+    cr = Image.open(A("recortes", "creadores.png")).convert("RGBA")
+    f = 1000 / cr.width
+    S["cr_img"] = cr.resize((int(cr.width * f * 1.05), int(cr.height * f * 1.05)), Image.LANCZOS)
+    crbg = scene_bg({"bg": "salon_guirnalda", "plate": (22, 5, 9)})
+    m = Image.new("L", (1, H), 0)
+    for yy in range(H):
+        m.putpixel((0, yy), int(255 * 0.7 * min(1.0, max(0.0, (yy - 1080) / 220))))
+    pl = Image.new("RGBA", (W, H), (22, 5, 9, 0))
+    pl.putalpha(m.resize((W, H)))
+    crbg.alpha_composite(pl)
+    S["cr_bg"] = crbg
+    S["cr_k"] = text_img("DETRÁS DE CADA PIEZA", font("sans600", 30), tracking=8, shadow=True)
+    S["cr_t"] = text_img("Madre e hijo", font("script", 160))
+    S["cr_s1"] = fit_text("Artesanía aragonesa,", "serif-it", 50, 940, fill=CREAM)
+    S["cr_s2"] = fit_text("hecha a mano y con mucho mimo", "serif-it", 50, 940, fill=CREAM)
     # Diapositiva para tiendas: letra grande para que se lea bien en el móvil
     S["b_ico"] = icon("tienda", 130)
     S["b_q1"] = fit_text("¿Tienes una tienda?", "serif", 96, 960, fill=CREAM)
@@ -728,6 +746,21 @@ def particles(fr, t, intensity=1.0):
         paste(fr, spr, x - spr.width / 2, y - spr.height / 2, a)
 
 
+def scene_creadores(t, dur):
+    fr = stage_frame(S["cr_bg"], "bokeh")
+    reveal(fr, S["cr_k"], W / 2, 330, t, 0.2)
+    im = S["cr_img"]
+    z = 1 / 1.05 + (1 - 1 / 1.05) * ease_io(t / dur)   # zoom muy suave
+    w, h = int(im.width * z), int(im.height * z)
+    img = im.resize((w, h), Image.BILINEAR)
+    p = ease_out(t / 0.8)
+    paste(fr, img, W / 2 - w / 2, 1130 - h + (1 - p) * 30, p)
+    reveal(fr, S["cr_t"], W / 2, 1110, t, 0.5, 0.9)
+    reveal(fr, S["cr_s1"], W / 2, 1320, t, 0.8)
+    reveal(fr, S["cr_s2"], W / 2, 1392, t, 0.95)
+    return fr
+
+
 def scene_b2b(t, dur):
     fr = stage_frame(S["plain"])
     y = 330
@@ -772,6 +805,8 @@ def scene(kind, idx, t, dur):
         return scene_intro(t * 1.45, dur)
     if kind == "product":
         return scene_product(idx, t, dur)
+    if kind == "creadores":
+        return scene_creadores(t * 1.2, dur)
     if kind == "b2b":
         return scene_b2b(t * 1.2, dur)
     if kind == "custom":
