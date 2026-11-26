@@ -388,7 +388,7 @@ def contact_shadow():
     return c
 
 PRODUCTS = [
-    dict(file=["01-copo-amatista.jpg", "09-copo-rojo-negro.jpg"], label="ELIGE TU ESTILO", title="Copo de Nieve", bg="bosque_nevado", fx="snow", plate=(8, 14, 34),
+    dict(file=["01-copo-amatista.jpg", "09-copo-rojo-negro.jpg"], label="ELIGE TU ESTILO", title="Pilarica de Piedras Preciosas", bg="bosque_nevado", fx="snow", plate=(8, 14, 34),
          sub=None, names=["Morado", "Rojo y negro"],
          z=(1.0, 1.07), c=((0.5, 0.52), (0.52, 0.47))),
     dict(file=["02a-vela-angel-lado.jpg", "02b-vela-angel-frente.jpg"], label="VELAS ARTESANALES", title="Vela Ángel", bg="arbol_luces", fx="bokeh", plate=(20, 8, 4), sub="Luz y calidez para tu hogar",
@@ -400,7 +400,7 @@ PRODUCTS = [
          mode="float", z=(1.0, 1.07), c=None),
     dict(file=["04-osito-azul.jpg", "05-osito-rosa.jpg", "06-osito-verde.jpg"], label="ELIGE TU COLOR", bg="invierno_pastel", fx="snow", plate=(30, 28, 66),
          title="Osito en Globo", sub=None, names=["Azul", "Rosa", "Verde"], z=(1.0, 1.07), c=((0.5, 0.5), (0.5, 0.46))),
-    dict(file="07-resina-rosas.jpg", label="RESINA Y FLORES", title="Copo Floral", bg="salon_guirnalda", fx="bokeh", plate=(22, 5, 9), sub="Rosas naturales y pan de oro",
+    dict(file="07-resina-rosas.jpg", label="RESINA Y FLORES", title="Pilarica de Resina Epóxica", bg="salon_guirnalda", fx="bokeh", plate=(22, 5, 9), sub="Floral, con rosas naturales y pan de oro",
          z=(1.07, 1.0), c=((0.5, 0.44), (0.5, 0.5))),
 ]
 
