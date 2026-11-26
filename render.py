@@ -282,7 +282,8 @@ def icon(kind, size=74):
 CARD_W, CARD_H, CARD_X, CARD_Y = 820, 1093, (W - 820) // 2, 236
 
 PRODUCTS = [
-    dict(file="01-copo-amatista.jpg", label="DECORACIÓN", title="Copo de Nieve", sub="Pan de oro y piedras naturales",
+    dict(file=["01-copo-amatista.jpg", "09-copo-rojo-negro.jpg"], label="ELIGE TU ESTILO", title="Copo de Nieve",
+         sub=None, names=["Morado", "Rojo y negro"],
          z=(1.0, 1.12), c=((0.5, 0.52), (0.52, 0.47))),
     dict(file="02-vela-angel.jpg", label="VELAS ARTESANALES", title="Vela Ángel", sub="Luz y calidez para tu hogar",
          z=(1.0, 1.1), c=((0.5, 0.55), (0.48, 0.45))),
@@ -291,7 +292,7 @@ PRODUCTS = [
     dict(file="03-adornos-lazo.jpg", label="PARA EL ÁRBOL", title="Adornos con Lazo", sub="Medallones decorados a mano",
          crop=(0, 130, 1080, 1570), z=(1.0, 1.1), c=((0.5, 0.5), (0.5, 0.47))),
     dict(file=["04-osito-azul.jpg", "05-osito-rosa.jpg", "06-osito-verde.jpg"], label="ELIGE TU COLOR",
-         title="Osito en Globo", sub=None, z=(1.0, 1.1), c=((0.5, 0.5), (0.5, 0.46))),
+         title="Osito en Globo", sub=None, names=["Azul", "Rosa", "Verde"], z=(1.0, 1.1), c=((0.5, 0.5), (0.5, 0.46))),
     dict(file="07-resina-rosas.jpg", label="RESINA Y FLORES", title="Copo Floral", sub="Rosas naturales y pan de oro",
          z=(1.12, 1.0), c=((0.5, 0.44), (0.5, 0.5))),
 ]
@@ -299,7 +300,7 @@ PRODUCTS = [
 # (tipo, índice, inicio, fin)
 TIMELINE = [("intro", None, 0.0, 5.0)]
 t0 = 5.0 - XF
-for i, dur in enumerate([5.0, 5.0, 5.0, 5.0, 7.2, 5.0]):
+for i, dur in enumerate([6.0, 5.0, 5.0, 5.0, 7.2, 5.0]):
     TIMELINE.append(("product", i, t0, t0 + dur))
     t0 += dur - XF
 TIMELINE.append(("custom", None, t0, t0 + 6.6))
@@ -352,13 +353,13 @@ def build():
         if p["sub"]:
             el["sub"] = [fit_text(p["sub"], "serif-it", 42, 900, fill=SOFT)]
         else:
-            names = ["Azul", "Rosa", "Verde"]
+            names = p["names"]
             subs = []
-            for k in range(3):
+            for k in range(len(names)):
                 segs = []
                 for j, n in enumerate(names):
                     segs.append((n, "gold" if j == k else (160, 146, 136)))
-                    if j < 2:
+                    if j < len(names) - 1:
                         segs.append(("   ·   ", (160, 146, 136)))
                 subs.append(text_img("", font("sans600", 38), segments=segs, tracking=2))
             el["sub"] = subs
