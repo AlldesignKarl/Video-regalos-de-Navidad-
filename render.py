@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = os.path.dirname(os.path.abspath(__file__))
 A = lambda *p: os.path.join(ROOT, "assets", *p)
 W, H, FPS = 1080, 1920, 30
-DUR = 47.0
+DUR = 34.0
 XF = 0.6  # duración de los fundidos entre escenas
 
 GOLD_STOPS = [(0.0, (246, 228, 172)), (0.45, (214, 172, 92)), (0.7, (190, 142, 62)), (1.0, (236, 204, 128))]
@@ -405,15 +405,15 @@ PRODUCTS = [
 ]
 
 # (tipo, índice, inicio, fin)
-TIMELINE = [("intro", None, 0.0, 4.4)]
-t0 = 4.4 - XF
-for i, dur in enumerate([5.2, 5.0, 4.2, 4.2, 6.0, 4.2]):
+TIMELINE = [("intro", None, 0.0, 3.0)]
+t0 = 3.0 - XF
+for i, dur in enumerate([3.4, 3.2, 2.8, 2.8, 3.8, 2.8]):
     TIMELINE.append(("product", i, t0, t0 + dur))
     t0 += dur - XF
-TIMELINE.append(("custom", None, t0, t0 + 5.2))
-t0 += 5.2 - XF
-TIMELINE.append(("b2b", None, t0, t0 + 7.2))   # tiendas: unos 7 s en pantalla
-t0 += 7.2 - XF
+TIMELINE.append(("custom", None, t0, t0 + 3.6))
+t0 += 3.6 - XF
+TIMELINE.append(("b2b", None, t0, t0 + 7.0))   # tiendas: unos 7 s en pantalla
+t0 += 7.0 - XF
 TIMELINE.append(("outro", None, t0, DUR))
 
 S = {}  # recursos precalculados (por proceso)
@@ -507,14 +507,16 @@ def build():
     S["o_ped"] = text_img("PEDIDOS PERSONALIZADOS", font("sans600", 28), tracking=7, shadow=False)
     S["o_shop_lbl"] = text_img("TIENDA ONLINE", font("sans600", 28), tracking=7, shadow=False)
     shop = (CONTACT.get("tienda") or "").strip()
-    S["o_shop"] = (icon("tienda", 84), fit_text(shop, "sans600", 54, 760, fill=CREAM)) if shop else None
+    S["o_shop"] = (icon("tienda", 92), fit_text(shop, "sans700", 66, 800, fill=CREAM)) if shop else None
     S["logo_big"] = logo_badge(330)
     S["logo_mid"] = logo_badge(270)
     rows = []
     for key in ("telefono", "email", "instagram"):
         val = (CONTACT.get(key) or "").strip()
         if val:
-            rows.append((icon(key), fit_text(val, "sans500", 44, 740, fill=CREAM)))
+            big = key == "telefono"
+            rows.append((icon(key, 92 if big else 74),
+                         fit_text(val, "sans700" if big else "sans500", 68 if big else 46, 780, fill=CREAM)))
     S["o_rows"] = rows
     S["o_end"] = text_img("¡Felices Fiestas!", font("script", 120))
 
@@ -678,14 +680,16 @@ def scene_outro(t, dur):
     if S["o_shop"]:
         reveal(fr, S["o_shop_lbl"], W / 2, y, t, 1.3)
         row(*S["o_shop"], y + 50, 1.5)
-        y += 190
+        y += 50 + S["o_shop"][0].height + 50
     rows = S["o_rows"]
     if rows:
         reveal(fr, S["o_ped"], W / 2, y, t, 1.9)
         bw = max(ic.width + 28 + tx.width for ic, tx in rows)
+        yy = y + 52
         for k, (ic, tx) in enumerate(rows):
-            row(ic, tx, y + 52 + k * 104, 2.1 + k * 0.25, W / 2 - bw / 2)
-        y += 52 + len(rows) * 104 + 20
+            row(ic, tx, yy, 2.1 + k * 0.25, W / 2 - bw / 2)
+            yy += ic.height + 28
+        y = yy + 20
     reveal(fr, S["o_end"], W / 2, y, t, 3.0, 1.0)
     return fr
 
@@ -765,14 +769,14 @@ def scene_b2b(t, dur):
 
 def scene(kind, idx, t, dur):
     if kind == "intro":
-        return scene_intro(t, dur)
+        return scene_intro(t * 1.45, dur)
     if kind == "product":
         return scene_product(idx, t, dur)
     if kind == "b2b":
-        return scene_b2b(t, dur)
+        return scene_b2b(t * 1.2, dur)
     if kind == "custom":
-        return scene_custom(t, dur)
-    return scene_outro(t, dur)
+        return scene_custom(t * 1.35, dur)
+    return scene_outro(t * 1.3, dur)
 
 
 def render_frame(fi):
