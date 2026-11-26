@@ -366,18 +366,18 @@ def contact_shadow():
     return c
 
 PRODUCTS = [
-    dict(file=["01-copo-amatista.jpg", "09-copo-rojo-negro.jpg"], label="ELIGE TU ESTILO", title="Copo de Nieve",
+    dict(file=["01-copo-amatista.jpg", "09-copo-rojo-negro.jpg"], label="ELIGE TU ESTILO", title="Copo de Nieve", bg="bosque_nevado", fx="snow", plate=(8, 14, 34),
          sub=None, names=["Morado", "Rojo y negro"],
          z=(1.0, 1.07), c=((0.5, 0.52), (0.52, 0.47))),
-    dict(file="02-vela-angel.jpg", label="VELAS ARTESANALES", title="Vela Ángel", sub="Luz y calidez para tu hogar",
+    dict(file="02-vela-angel.jpg", label="VELAS ARTESANALES", title="Vela Ángel", bg="arbol_luces", fx="bokeh", plate=(20, 8, 4), sub="Luz y calidez para tu hogar",
          z=(1.0, 1.07), c=((0.5, 0.55), (0.48, 0.45))),
-    dict(file="08-vela-negra-oro.jpg", label="EDICIÓN DORADA", title="Vela Noche Dorada", sub="Pan de oro y cristales",
+    dict(file="08-vela-negra-oro.jpg", label="EDICIÓN DORADA", title="Vela Noche Dorada", bg="negro_oro", fx="bokeh", plate=(6, 5, 4), sub="Pan de oro y cristales",
          z=(1.0, 1.07), c=((0.5, 0.5), (0.5, 0.44))),
-    dict(file="03-adornos-lazo.jpg", label="PARA EL ÁRBOL", title="Adornos con Lazo", sub="Medallones decorados a mano",
+    dict(file="03-adornos-lazo.jpg", label="PARA EL ÁRBOL", title="Adornos con Lazo", bg="ramas_abeto", fx="none", plate=(6, 20, 12), sub="Medallones decorados a mano",
          mode="float", z=(1.0, 1.08), c=None),
-    dict(file=["04-osito-azul.jpg", "05-osito-rosa.jpg", "06-osito-verde.jpg"], label="ELIGE TU COLOR",
+    dict(file=["04-osito-azul.jpg", "05-osito-rosa.jpg", "06-osito-verde.jpg"], label="ELIGE TU COLOR", bg="invierno_pastel", fx="snow", plate=(30, 28, 66),
          title="Osito en Globo", sub=None, names=["Azul", "Rosa", "Verde"], z=(1.0, 1.07), c=((0.5, 0.5), (0.5, 0.46))),
-    dict(file="07-resina-rosas.jpg", label="RESINA Y FLORES", title="Copo Floral", sub="Rosas naturales y pan de oro",
+    dict(file="07-resina-rosas.jpg", label="RESINA Y FLORES", title="Copo Floral", bg="salon_guirnalda", fx="bokeh", plate=(22, 5, 9), sub="Rosas naturales y pan de oro",
          z=(1.07, 1.0), c=((0.5, 0.44), (0.5, 0.5))),
 ]
 
@@ -409,6 +409,18 @@ def build():
     S["stage"] = stage_bg()
     S["plain"] = stage_bg(floor=False)
     S["bokeh"] = bokeh_layer()
+    S["bokeh_soft"] = with_alpha(S["bokeh"], 0.55)
+    S["snow_spr"] = []
+    for r in (2, 3, 4, 6):
+        sp = glow_sprite(r)
+        wsp = Image.new("RGBA", sp.size, (255, 255, 255, 0))
+        wsp.putalpha(sp.getchannel("A"))
+        S["snow_spr"].append(wsp)
+    import random as _r
+    rr = _r.Random(23)
+    S["snow"] = [dict(x=rr.uniform(0, W), y=rr.uniform(0, H), v=rr.uniform(60, 150), amp=rr.uniform(10, 40),
+                      w=rr.uniform(0.4, 1.1), ph=rr.uniform(0, 6.28), s=rr.choice([0, 0, 1, 1, 2, 3]),
+                      a=rr.uniform(0.45, 0.95)) for _ in range(110)]
     prods = []
     for p in PRODUCTS:
         files = p["file"] if isinstance(p["file"], list) else [p["file"]]
@@ -419,8 +431,8 @@ def build():
         s = min(min(bw_ / c.width, bh_ / c.height) for c in cuts) * zmax
         vars_ = [prep_sprite(c, s, float_mode) for c in cuts]
         el = dict(
-            vars=vars_, zmax=zmax, float=float_mode,
-            label=text_img(p["label"], font("sans600", 27), tracking=7, shadow=False),
+            vars=vars_, zmax=zmax, float=float_mode, bg=scene_bg(p),
+            label=text_img(p["label"], font("sans600", 28), tracking=7, shadow=True),
             title=fit_text(p["title"], "serif", 78, 900, fill=CREAM),
         )
         if p["sub"]:
@@ -499,16 +511,43 @@ def place(fr, sp, cx, base, f=1.0, a=1.0, reflect=True):
     paste(fr, im, cx - w / 2, top, a)
 
 
-def stage_frame(bg):
+def stage_frame(bg, fx="bokeh"):
     fr = bg.copy()
-    off = int(40 + S.get("T", 0) * 9)
-    fr.alpha_composite(S["bokeh"], (0, 0), (off, 0, off + W, H))
+    if fx == "bokeh":
+        off = int(40 + S.get("T", 0) * 9)
+        fr.alpha_composite(with_alpha(S["bokeh"], 0.55) if "bokeh_soft" not in S else S["bokeh_soft"], (0, 0),
+                           (off, 0, off + W, H))
+    elif fx == "snow":
+        snowfall(fr, S.get("T", 0))
     return fr
+
+
+def scene_bg(p):
+    import fondos
+    bg = fondos.get(p["bg"])
+    c = p["plate"]
+    m = Image.new("L", (1, H), 0)
+    for y in range(H):
+        top = max(0.0, 1 - y / 300) * 0.55
+        bot = min(1.0, max(0.0, (y - BASE + 15) / 95)) * 0.82
+        m.putpixel((0, y), int(255 * max(top, bot)))
+    pl = Image.new("RGBA", (W, H), c + (0,))
+    pl.putalpha(m.resize((W, H)))
+    bg.alpha_composite(pl)
+    return bg
+
+
+def snowfall(fr, t):
+    for q in S["snow"]:
+        y = (q["y"] + q["v"] * t) % (H + 60) - 30
+        x = q["x"] + math.sin(t * q["w"] + q["ph"]) * q["amp"]
+        spr = S["snow_spr"][q["s"]]
+        paste(fr, spr, x - spr.width / 2, y - spr.height / 2, q["a"])
 
 
 def scene_product(i, t, dur):
     p, el = PRODUCTS[i], S["prods"][i]
-    fr = stage_frame(S["stage"])
+    fr = stage_frame(el["bg"], p["fx"])
     paste_c(fr, S["header"], W / 2, 92, ease_out(t / 1.0))
     k = ease_io(t / dur)
     z = p["z"][0] + (p["z"][1] - p["z"][0]) * k
