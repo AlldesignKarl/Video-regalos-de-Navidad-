@@ -1,0 +1,3 @@
+build/*
+!build/video_regalos_navidad.mp4
+__pycache__/
