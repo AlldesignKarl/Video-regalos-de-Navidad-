@@ -400,7 +400,7 @@ PRODUCTS = [
          mode="float", z=(1.0, 1.07), c=None),
     dict(file=["04-osito-azul.jpg", "05-osito-rosa.jpg", "06-osito-verde.jpg"], label="ELIGE TU COLOR", bg="invierno_pastel", fx="snow", plate=(30, 28, 66),
          title="Osito en Globo", sub=None, names=["Azul", "Rosa", "Verde"], z=(1.0, 1.07), c=((0.5, 0.5), (0.5, 0.46))),
-    dict(file="07-resina-rosas.jpg", label="RESINA Y FLORES", title="Pilarica de Resina Epóxica", bg="salon_guirnalda", fx="bokeh", plate=(22, 5, 9), sub="Floral, con rosas naturales y pan de oro",
+    dict(file="07-resina-rosas.jpg", label="PILARICA DE RESINA", title="Flores encapsuladas en resina", bg="salon_guirnalda", fx="bokeh", plate=(22, 5, 9), sub="Rosas naturales y pan de oro",
          z=(1.07, 1.0), c=((0.5, 0.44), (0.5, 0.5))),
 ]
 
