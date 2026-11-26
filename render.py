@@ -279,22 +279,106 @@ def icon(kind, size=74):
 
 
 # ---------------------------------------------------------------- escenas
-CARD_W, CARD_H, CARD_X, CARD_Y = 820, 1093, (W - 820) // 2, 236
+BASE = 1300            # línea del "suelo" donde se apoyan las piezas
+BOX_TOP, BOX_W = 290, 860
+BOX_H = BASE - BOX_TOP
+
+
+def load_cut(photo):
+    im = Image.open(A("recortes", photo[:-4] + ".png")).convert("RGBA")
+    a = im.getchannel("A").filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.7))
+    a = a.point(lambda v: 0 if v < 12 else v)
+    im.putalpha(a)
+    return im.crop(a.getbbox())
+
+
+def prep_sprite(cut, s, float_mode):
+    img = cut.resize((max(1, int(cut.width * s)), max(1, int(cut.height * s))), Image.LANCZOS)
+    sp = dict(img=img, float=float_mode)
+    if float_mode:
+        pad = 60
+        a = Image.new("L", (img.width + 2 * pad, img.height + 2 * pad), 0)
+        a.paste(img.getchannel("A"), (pad, pad))
+        a = a.filter(ImageFilter.GaussianBlur(16)).point(lambda v: int(v * 0.7))
+        sh = Image.new("RGBA", a.size, (6, 0, 3, 0))
+        sh.putalpha(a)
+        sp["shadow"] = sh
+    else:
+        rh = min(130, img.height)
+        fl = img.transpose(Image.FLIP_TOP_BOTTOM).crop((0, 0, img.width, rh))
+        grad = Image.linear_gradient("L").resize((1, rh)).point(lambda v: int((255 - v) * 0.2))
+        grad = grad.resize((img.width, rh))
+        from PIL import ImageChops
+        fl.putalpha(ImageChops.multiply(fl.getchannel("A"), grad))
+        sp["refl"] = fl.filter(ImageFilter.GaussianBlur(1.5))
+    return sp
+
+
+def stage_bg(floor=True):
+    bg = radial_bg(c_in=(112, 22, 40), c_out=(20, 3, 9))
+    halo = Image.new("L", (1100, 1100), 0)
+    ImageDraw.Draw(halo).ellipse((150, 150, 950, 950), fill=95)
+    halo = halo.filter(ImageFilter.GaussianBlur(150))
+    hl = Image.new("RGBA", halo.size, (255, 196, 120, 0))
+    hl.putalpha(halo)
+    bg.alpha_composite(hl, (W // 2 - 550, (800 if floor else 420) - 550))
+    if floor:
+        m = Image.new("L", (1, H), 0)
+        for y in range(H):
+            m.putpixel((0, y), int(min(1, max(0, (y - BASE + 30) / 380)) * 150))
+        fl = Image.new("RGBA", (W, H), (10, 2, 5, 0))
+        fl.putalpha(m.resize((W, H)))
+        bg.alpha_composite(fl)
+        spot = Image.new("L", (W, 400), 0)
+        ImageDraw.Draw(spot).ellipse((90, 120, W - 90, 280), fill=70)
+        spot = spot.filter(ImageFilter.GaussianBlur(45))
+        sl = Image.new("RGBA", spot.size, (255, 200, 150, 0))
+        sl.putalpha(spot)
+        bg.alpha_composite(sl, (0, BASE - 200))
+        line = gold_line(980, 2)
+        bg.alpha_composite(with_alpha(line, 0.35), ((W - 980) // 2, BASE - line.height // 2))
+    return bg
+
+
+def bokeh_layer():
+    import random
+    rnd = random.Random(5)
+    lay = Image.new("RGBA", (W + 560, H), (0, 0, 0, 0))
+    for _ in range(34):
+        r = rnd.uniform(22, 110)
+        x, y = rnd.uniform(0, W + 560), rnd.uniform(-50, BASE + 80)
+        col = rnd.choice([(255, 206, 130), (255, 206, 130), (255, 150, 120), (255, 238, 210)])
+        m = Image.new("L", (int(r * 2 + 40), int(r * 2 + 40)), 0)
+        ImageDraw.Draw(m).ellipse((20, 20, 20 + 2 * r, 20 + 2 * r), fill=int(rnd.uniform(28, 80)))
+        m = m.filter(ImageFilter.GaussianBlur(max(2, r * 0.12)))
+        c = Image.new("RGBA", m.size, col + (0,))
+        c.putalpha(m)
+        lay.alpha_composite(c, (int(x - r - 20), int(y - r - 20)) if x - r - 20 >= 0 and y - r - 20 >= 0 else (int(max(0, x)), int(max(0, y))))
+    return lay.filter(ImageFilter.GaussianBlur(2))
+
+
+def contact_shadow():
+    m = Image.new("L", (400, 70), 0)
+    ImageDraw.Draw(m).ellipse((20, 18, 380, 52), fill=210)
+    m = m.filter(ImageFilter.GaussianBlur(12))
+    c = Image.new("RGBA", m.size, (4, 0, 2, 0))
+    c.putalpha(m)
+    return c
 
 PRODUCTS = [
     dict(file=["01-copo-amatista.jpg", "09-copo-rojo-negro.jpg"], label="ELIGE TU ESTILO", title="Copo de Nieve",
          sub=None, names=["Morado", "Rojo y negro"],
-         z=(1.0, 1.12), c=((0.5, 0.52), (0.52, 0.47))),
+         z=(1.0, 1.07), c=((0.5, 0.52), (0.52, 0.47))),
     dict(file="02-vela-angel.jpg", label="VELAS ARTESANALES", title="Vela Ángel", sub="Luz y calidez para tu hogar",
-         z=(1.0, 1.1), c=((0.5, 0.55), (0.48, 0.45))),
+         z=(1.0, 1.07), c=((0.5, 0.55), (0.48, 0.45))),
     dict(file="08-vela-negra-oro.jpg", label="EDICIÓN DORADA", title="Vela Noche Dorada", sub="Pan de oro y cristales",
-         z=(1.0, 1.1), c=((0.5, 0.5), (0.5, 0.44))),
+         z=(1.0, 1.07), c=((0.5, 0.5), (0.5, 0.44))),
     dict(file="03-adornos-lazo.jpg", label="PARA EL ÁRBOL", title="Adornos con Lazo", sub="Medallones decorados a mano",
-         crop=(0, 130, 1080, 1570), z=(1.0, 1.1), c=((0.5, 0.5), (0.5, 0.47))),
+         mode="float", z=(1.0, 1.08), c=None),
     dict(file=["04-osito-azul.jpg", "05-osito-rosa.jpg", "06-osito-verde.jpg"], label="ELIGE TU COLOR",
-         title="Osito en Globo", sub=None, names=["Azul", "Rosa", "Verde"], z=(1.0, 1.1), c=((0.5, 0.5), (0.5, 0.46))),
+         title="Osito en Globo", sub=None, names=["Azul", "Rosa", "Verde"], z=(1.0, 1.07), c=((0.5, 0.5), (0.5, 0.46))),
     dict(file="07-resina-rosas.jpg", label="RESINA Y FLORES", title="Copo Floral", sub="Rosas naturales y pan de oro",
-         z=(1.12, 1.0), c=((0.5, 0.44), (0.5, 0.5))),
+         z=(1.07, 1.0), c=((0.5, 0.44), (0.5, 0.5))),
 ]
 
 # (tipo, índice, inicio, fin)
@@ -310,13 +394,6 @@ TIMELINE.append(("outro", None, t0, DUR))
 S = {}  # recursos precalculados (por proceso)
 
 
-def card_source(path, crop=None):
-    im = Image.open(A("fotos", path)).convert("RGB")
-    if crop:
-        im = im.crop(crop)
-    return cover(im, 1230, 1640)
-
-
 def build():
     if S:
         return
@@ -324,29 +401,25 @@ def build():
     S["vign"] = vignette()
     S["border"] = frame_border()
     S["sprites"] = [glow_sprite(r) for r in (2, 3, 4, 5, 7)]
-    S["mask"] = rounded_mask(CARD_W, CARD_H, 26)
-    sh = Image.new("L", (CARD_W + 160, CARD_H + 160), 0)
-    ImageDraw.Draw(sh).rounded_rectangle((80, 96, 80 + CARD_W, 96 + CARD_H), 26, fill=200)
-    shadow = Image.new("RGBA", sh.size, (5, 0, 2, 0))
-    shadow.putalpha(sh.filter(ImageFilter.GaussianBlur(28)))
-    S["shadow"] = shadow
-    bm = Image.new("L", (CARD_W * 3, CARD_H * 3), 0)
-    ImageDraw.Draw(bm).rounded_rectangle((3, 3, CARD_W * 3 - 4, CARD_H * 3 - 4), 26 * 3, outline=255, width=9)
-    bm = bm.resize((CARD_W, CARD_H), Image.LANCZOS)
-    b = gold_gradient(CARD_W, CARD_H).convert("RGBA")
-    b.putalpha(bm)
-    S["cardborder"] = b
+    S["contact"] = contact_shadow()
     S["header"] = text_img("Regalos de Navidad", font("script", 84))
     S["div"] = divider(520)
     S["div_s"] = divider(300)
 
+    S["stage"] = stage_bg()
+    S["plain"] = stage_bg(floor=False)
+    S["bokeh"] = bokeh_layer()
     prods = []
     for p in PRODUCTS:
         files = p["file"] if isinstance(p["file"], list) else [p["file"]]
-        srcs = [card_source(f, p.get("crop")) for f in files]
-        bg = blurred_bg(Image.open(A("fotos", files[0])).convert("RGB"))
+        float_mode = p.get("mode") == "float"
+        bw_, bh_ = (900, 900) if float_mode else (BOX_W, BOX_H)
+        zmax = max(p["z"])
+        cuts = [load_cut(f) for f in files]
+        s = min(min(bw_ / c.width, bh_ / c.height) for c in cuts) * zmax
+        vars_ = [prep_sprite(c, s, float_mode) for c in cuts]
         el = dict(
-            srcs=srcs, bg=bg,
+            vars=vars_, zmax=zmax, float=float_mode,
             label=text_img(p["label"], font("sans600", 27), tracking=7, shadow=False),
             title=fit_text(p["title"], "serif", 78, 900, fill=CREAM),
         )
@@ -366,28 +439,12 @@ def build():
         prods.append(el)
     S["prods"] = prods
 
-    # Personalización
-    S["custom_bg"] = blurred_bg(Image.open(A("fotos", "07-resina-rosas.jpg")).convert("RGB"), 0.78)
-    mini_w, mini_h = 290, 387
-    mm = rounded_mask(mini_w, mini_h, 18)
+    # Personalización: los tres ositos recortados
     minis = []
-    for f in ["04-osito-azul.jpg", "05-osito-rosa.jpg", "06-osito-verde.jpg"]:
-        src = cover(Image.open(A("fotos", f)).convert("RGB"), mini_w, mini_h).convert("RGBA")
-        card = Image.new("RGBA", (mini_w, mini_h), (0, 0, 0, 0))
-        card.paste(src, (0, 0), mm)
-        bmm = Image.new("L", (mini_w * 3, mini_h * 3), 0)
-        ImageDraw.Draw(bmm).rounded_rectangle((3, 3, mini_w * 3 - 4, mini_h * 3 - 4), 54, outline=255, width=7)
-        g = gold_gradient(mini_w, mini_h).convert("RGBA")
-        g.putalpha(bmm.resize((mini_w, mini_h), Image.LANCZOS))
-        card.alpha_composite(g)
-        shw = Image.new("L", (mini_w + 80, mini_h + 80), 0)
-        ImageDraw.Draw(shw).rounded_rectangle((40, 50, 40 + mini_w, 50 + mini_h), 18, fill=190)
-        sh_im = Image.new("RGBA", shw.size, (0, 0, 0, 0))
-        sh_im.putalpha(shw.filter(ImageFilter.GaussianBlur(16)))
-        full = Image.new("RGBA", shw.size, (0, 0, 0, 0))
-        full.alpha_composite(sh_im)
-        full.alpha_composite(card, (40, 40))
-        minis.append(full)
+    cuts = [load_cut(f) for f in ["04-osito-azul.jpg", "05-osito-rosa.jpg", "06-osito-verde.jpg"]]
+    s = min(min(300 / c.width, 430 / c.height) for c in cuts)
+    for c in cuts:
+        minis.append(prep_sprite(c, s, False))
     S["minis"] = minis
     S["c_title"] = text_img("Personalizables", font("script", 150))
     S["c_sub"] = fit_text("Cada pieza se crea a mano, a tu gusto", "serif-it", 44, 900, fill=CREAM)
@@ -422,41 +479,58 @@ def build():
                        a=rnd.uniform(0.25, 0.8), tw=rnd.uniform(1.0, 3.0)) for _ in range(80)]
 
 
-def draw_card(dst, src, t, dur, p, alpha=1.0):
-    k = ease_io(t / dur)
-    z = p["z"][0] + (p["z"][1] - p["z"][0]) * k
-    (cx0, cy0), (cx1, cy1) = p["c"]
-    cx, cy = cx0 + (cx1 - cx0) * k, cy0 + (cy1 - cy0) * k
-    sw, sh = src.width / z, src.height / z
-    x0 = min(max(cx * src.width - sw / 2, 0), src.width - sw)
-    y0 = min(max(cy * src.height - sh / 2, 0), src.height - sh)
-    img = src.transform((CARD_W, CARD_H), Image.AFFINE, (sw / CARD_W, 0, x0, 0, sh / CARD_H, y0), Image.BICUBIC)
-    card = Image.new("RGBA", (CARD_W, CARD_H), (0, 0, 0, 0))
-    card.paste(img, (0, 0), S["mask"])
-    return card
+def place(fr, sp, cx, base, f=1.0, a=1.0, reflect=True):
+    """Dibuja una pieza recortada con sombra de contacto y reflejo; f = escala relativa."""
+    if a <= 0.003:
+        return
+    w, h = max(1, int(sp["img"].width * f)), max(1, int(sp["img"].height * f))
+    if sp["float"]:
+        top = base - h / 2
+        sh = sp["shadow"].resize((int(sp["shadow"].width * f), int(sp["shadow"].height * f)), Image.BILINEAR)
+        paste(fr, sh, cx - sh.width / 2, top + h / 2 - sh.height / 2 + 26 * f, a * 0.75)
+    else:
+        top = base - h
+        cs = S["contact"].resize((int(w * 0.95), 70), Image.BILINEAR)
+        paste(fr, cs, cx - cs.width / 2, base - 38, a * 0.85)
+        if reflect:
+            rf = sp["refl"].resize((w, max(1, int(sp["refl"].height * f))), Image.BILINEAR)
+            paste(fr, rf, cx - w / 2, base - 2, a)
+    im = sp["img"] if f >= 0.999 else sp["img"].resize((w, h), Image.BICUBIC)
+    paste(fr, im, cx - w / 2, top, a)
+
+
+def stage_frame(bg):
+    fr = bg.copy()
+    off = int(40 + S.get("T", 0) * 9)
+    fr.alpha_composite(S["bokeh"], (0, 0), (off, 0, off + W, H))
+    return fr
 
 
 def scene_product(i, t, dur):
     p, el = PRODUCTS[i], S["prods"][i]
-    fr = el["bg"].copy()
+    fr = stage_frame(S["stage"])
     paste_c(fr, S["header"], W / 2, 92, ease_out(t / 1.0))
-    # tarjeta con ligera entrada en escala
-    fr.alpha_composite(S["shadow"], (CARD_X - 80, CARD_Y - 80))
-    n = len(el["srcs"])
+    k = ease_io(t / dur)
+    z = p["z"][0] + (p["z"][1] - p["z"][0]) * k
+    f = z / el["zmax"]
+    ent = ease_out(t / 0.9)
+    base = (BOX_TOP + BOX_H / 2) if el["float"] else BASE
+    vars_ = el["vars"]
+    n = len(vars_)
     if n == 1:
-        card = draw_card(fr, el["srcs"][0], t, dur, p)
+        place(fr, vars_[0], W / 2, base, f, ent)
     else:
         seg = dur / n
-        k = min(int(t / seg), n - 1)
-        card = draw_card(fr, el["srcs"][k], t, dur, p)
-        tl = t - k * seg
-        if k > 0 and tl < 0.5:
-            prev = draw_card(fr, el["srcs"][k - 1], t, dur, p)
-            card = Image.blend(prev, card, ease_io(tl / 0.5))
-    card.alpha_composite(S["cardborder"])
-    fr.alpha_composite(card, (CARD_X, CARD_Y))
+        j = min(int(t / seg), n - 1)
+        tl = t - j * seg
+        if j > 0 and tl < 0.6:
+            q = ease_io(tl / 0.6)
+            place(fr, vars_[j - 1], W / 2, base, f, 1 - q)
+            place(fr, vars_[j], W / 2, base, f, q)
+        else:
+            place(fr, vars_[j], W / 2, base, f, ent)
 
-    ty = CARD_Y + CARD_H + 38
+    ty = BASE + 67
     reveal(fr, el["label"], W / 2, ty, t, 0.35)
     reveal(fr, el["title"], W / 2, ty + 40, t, 0.5)
     subs = el["sub"]
@@ -467,20 +541,20 @@ def scene_product(i, t, dur):
         k = min(int(t / seg), len(subs) - 1)
         tl = t - k * seg
         base_a = ease_out((t - 0.7) / 0.8)
-        if k > 0 and tl < 0.5:
-            paste_c(fr, subs[k - 1], W / 2, ty + 154, base_a * (1 - ease_io(tl / 0.5)))
-            paste_c(fr, subs[k], W / 2, ty + 154, base_a * ease_io(tl / 0.5))
+        if k > 0 and tl < 0.6:
+            paste_c(fr, subs[k - 1], W / 2, ty + 154, base_a * (1 - ease_io(tl / 0.6)))
+            paste_c(fr, subs[k], W / 2, ty + 154, base_a * ease_io(tl / 0.6))
         else:
             paste_c(fr, subs[k], W / 2, ty + 154 + (1 - ease_out((t - 0.7) / 0.8)) * 34, base_a)
     return fr
 
 
 def scene_custom(t, dur):
-    fr = S["custom_bg"].copy()
-    xs = [70, 395, 720]
+    fr = stage_frame(S["plain"])
+    xs = [W / 2 - 330, W / 2, W / 2 + 330]
     for j, m in enumerate(S["minis"]):
         p = ease_out((t - 0.2 - j * 0.18) / 0.9)
-        paste(fr, m, xs[j] - 40, 200 - 40 + (1 - p) * 60, p)
+        place(fr, m, xs[j], 640 + (1 - p) * 50, 1.0, p, reflect=False)
     y = 690
     reveal(fr, S["c_title"], W / 2, y, t, 0.8, 0.9)
     reveal(fr, S["c_sub"], W / 2, y + 205, t, 1.1)
@@ -566,6 +640,7 @@ def scene(kind, idx, t, dur):
 def render_frame(fi):
     build()
     t = fi / FPS
+    S["T"] = t
     active = [(k, i, s, e) for (k, i, s, e) in TIMELINE if s <= t < e or (k == "outro" and t >= s)]
     fr = None
     for k, i, s, e in active:
