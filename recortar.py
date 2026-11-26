@@ -12,22 +12,3 @@ for f in sorted(glob.glob("assets/fotos/*.jpg")):
     cut.save(os.path.join(out_dir, os.path.basename(f)[:-4] + ".png"))
     print("ok", f, flush=True)
 
-# Vela del ángel: la base granate se confunde con el fondo; como el bloque es convexo,
-# se rellena su silueta con la envolvente convexa de la parte inferior de la máscara.
-import cv2
-import numpy as np
-
-f = os.path.join(out_dir, "02-vela-angel.png")
-src = np.array(Image.open("assets/fotos/02-vela-angel.jpg").convert("RGB"))
-cut = np.array(Image.open(f))
-a = cut[:, :, 3]
-ys, xs = np.nonzero(a[900:] > 128)
-hull = cv2.convexHull(np.stack([xs, ys + 900], 1).astype(np.int32))
-m = np.zeros_like(a)
-cv2.fillConvexPoly(m, hull, 255)
-m[:900] = 0
-m = cv2.GaussianBlur(m, (5, 5), 0)
-cut[:, :, :3] = src
-cut[:, :, 3] = np.maximum(a, m)
-Image.fromarray(cut).save(f)
-print("ok envolvente vela ángel")

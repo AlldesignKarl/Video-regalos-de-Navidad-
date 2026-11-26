@@ -369,7 +369,7 @@ PRODUCTS = [
     dict(file=["01-copo-amatista.jpg", "09-copo-rojo-negro.jpg"], label="ELIGE TU ESTILO", title="Copo de Nieve", bg="bosque_nevado", fx="snow", plate=(8, 14, 34),
          sub=None, names=["Morado", "Rojo y negro"],
          z=(1.0, 1.07), c=((0.5, 0.52), (0.52, 0.47))),
-    dict(file="02-vela-angel.jpg", label="VELAS ARTESANALES", title="Vela Ángel", bg="arbol_luces", fx="bokeh", plate=(20, 8, 4), sub="Luz y calidez para tu hogar",
+    dict(file=["02a-vela-angel-lado.jpg", "02b-vela-angel-frente.jpg"], label="VELAS ARTESANALES", title="Vela Ángel", bg="arbol_luces", fx="bokeh", plate=(20, 8, 4), sub="Luz y calidez para tu hogar",
          z=(1.0, 1.07), c=((0.5, 0.55), (0.48, 0.45))),
     dict(file="08-vela-negra-oro.jpg", label="EDICIÓN DORADA", title="Vela Noche Dorada", bg="negro_oro", fx="bokeh", plate=(6, 5, 4), sub="Pan de oro y cristales",
          z=(1.0, 1.07), c=((0.5, 0.5), (0.5, 0.44))),
@@ -384,7 +384,7 @@ PRODUCTS = [
 # (tipo, índice, inicio, fin)
 TIMELINE = [("intro", None, 0.0, 5.0)]
 t0 = 5.0 - XF
-for i, dur in enumerate([6.0, 5.0, 5.0, 5.0, 7.2, 5.0]):
+for i, dur in enumerate([6.0, 6.0, 5.0, 5.0, 7.2, 5.0]):
     TIMELINE.append(("product", i, t0, t0 + dur))
     t0 += dur - XF
 TIMELINE.append(("custom", None, t0, t0 + 6.6))
