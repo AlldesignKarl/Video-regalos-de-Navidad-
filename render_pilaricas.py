@@ -9,7 +9,7 @@ from PIL import Image
 
 import render as R
 
-R.DUR = 18.0
+R.DUR = 22.0
 R.PRODUCTS = [
     dict(file="09-copo-rojo-negro.jpg", label="PILARICA DE PIEDRAS PRECIOSAS", title="Rojo y negro", sub="Resina cerámica y pan de oro",
          bg="negro_oro", fx="bokeh", plate=(6, 5, 4), z=(1.0, 1.05), c=None),
@@ -26,6 +26,8 @@ for i in range(len(R.PRODUCTS)):
     t0 += 2.8 - XF
 TL.append(("p_lineup", None, t0, t0 + 3.8))
 t0 += 3.8 - XF
+TL.append(("p_donde", None, t0, t0 + 4.6))
+t0 += 4.6 - XF
 TL.append(("outro", None, t0, R.DUR))
 R.TIMELINE = TL
 
@@ -40,7 +42,14 @@ def build():
     S["p_k"] = R.text_img("NUEVOS COLORES", R.font("sans600", 32), tracking=9, shadow=True)
     S["p_t"] = R.text_img("Pilaricas", R.font("script", 230))
     S["p_t2"] = R.fit_text("de Piedras Preciosas", "serif", 74, 960, fill=R.CREAM)
-    S["p_s"] = R.fit_text("Hechas a mano, con pan de oro", "serif-it", 48, 960, fill=R.SOFT)
+    S["p_s"] = R.fit_text("El regalo perfecto para esta Navidad", "serif-it", 52, 960, fill=R.CREAM)
+    # Dónde comprar
+    S["d_pin"] = pin_icon(120)
+    S["d_k"] = R.text_img("YA DISPONIBLES EN", R.font("sans600", 34), tracking=9, shadow=True)
+    S["d_shop"] = R.fit_text("Las Cosas de Mónica", "serif", 96, 980, fill=R.CREAM)
+    S["d_place"] = R.fit_text("Valdespartera · Zaragoza", "sans600", 48, 940, fill=R.SOFT)
+    S["d_and"] = R.text_img("y en nuestra tienda online", R.font("script", 104))
+    S["d_web"] = R.fit_text("alldesignkarl.com", "sans700", 76, 980, fill=R.CREAM)
     minis = []
     cuts = [R.load_cut(f) for f in ["09-copo-rojo-negro.jpg", "10-pilarica-rosa.jpg", "11-pilarica-verde.jpg"]]
     s = min(min(430 / c.width, 520 / c.height) for c in cuts)
@@ -49,6 +58,49 @@ def build():
     S["p_choose"] = R.text_img("Elige tu color", R.font("script", 150))
     S["p_price"] = R.text_img("50,93 €", R.font("serif", 88), fill=R.CREAM)
     S["p_price2"] = R.fit_text("IVA incluido · en caja de regalo", "sans500", 40, 940, fill=R.SOFT)
+
+
+def pin_icon(size):
+    from PIL import ImageDraw
+    ss = 4
+    S_ = size * ss
+    m = Image.new("L", (S_, S_), 0)
+    d = ImageDraw.Draw(m)
+    lw = int(S_ * 0.045)
+    d.ellipse((lw, lw, S_ - lw, S_ - lw), outline=255, width=lw)
+    c = S_ / 2
+    u = S_ * 0.2
+    d.ellipse((c - u * 0.8, c - u * 1.25, c + u * 0.8, c + u * 0.35), outline=255, width=lw)
+    d.line((c - u * 0.62, c - u * 0.05, c, c + u * 1.2), fill=255, width=lw)
+    d.line((c + u * 0.62, c - u * 0.05, c, c + u * 1.2), fill=255, width=lw)
+    d.ellipse((c - u * 0.25, c - u * 0.7, c + u * 0.25, c - u * 0.2), fill=255)
+    m = m.resize((size, size), Image.LANCZOS)
+    g = R.gold_gradient(size, size).convert("RGBA")
+    g.putalpha(m)
+    return g
+
+
+def scene_donde(t, dur):
+    S = R.S
+    fr = R.stage_frame(S["plain"])
+    y = 540
+    R.reveal(fr, S["d_pin"], R.W / 2, y, t, 0.1)
+    y += S["d_pin"].height + 30
+    R.reveal(fr, S["d_k"], R.W / 2, y, t, 0.25)
+    y += S["d_k"].height + 30
+    R.reveal(fr, S["d_shop"], R.W / 2, y, t, 0.4)
+    y += S["d_shop"].height + 18
+    R.reveal(fr, S["d_place"], R.W / 2, y, t, 0.55)
+    y += S["d_place"].height + 60
+    p = R.ease_out((t - 0.7) / 0.8)
+    dv = S["div"]
+    if p > 0:
+        R.paste_c(fr, dv.crop((int(dv.width / 2 * (1 - p)), 0, max(int(dv.width / 2 * (1 + p)), 1), dv.height)), R.W / 2, y, p)
+    y += 70
+    R.reveal(fr, S["d_and"], R.W / 2, y, t, 0.8, 0.8)
+    y += S["d_and"].height + 20
+    R.reveal(fr, S["d_web"], R.W / 2, y, t, 1.0)
+    return fr
 
 
 def scene_intro(t, dur):
@@ -84,6 +136,8 @@ def scene(kind, idx, t, dur):
         return scene_intro(t, dur)
     if kind == "p_lineup":
         return scene_lineup(t, dur)
+    if kind == "p_donde":
+        return scene_donde(t, dur)
     return _scene(kind, idx, t, dur)
 
 
