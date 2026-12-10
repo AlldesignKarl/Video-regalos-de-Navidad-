@@ -18,6 +18,8 @@ R.PRODUCTS = [
     dict(file="11-pilarica-verde.jpg", label="PIEDRAS PRECIOSAS", title="Pilarica Verde", sub="Resina cerámica y pan de oro",
          bg="ramas_abeto", fx="none", plate=(6, 20, 12), z=(1.0, 1.05), c=None),
 ]
+# Tipo de cuarzo de cada Pilarica (importante que se vea)
+CUARZOS = ["Cuarzo cachirulo", "Cuarzo rosa", "Cuarzo agua viva"]
 XF = R.XF
 TL = [("p_intro", None, 0.0, 3.0)]
 t0 = 3.0 - XF
@@ -54,7 +56,9 @@ def build():
     cuts = [R.load_cut(f) for f in ["09-copo-rojo-negro.jpg", "10-pilarica-rosa.jpg", "11-pilarica-verde.jpg"]]
     s = min(min(430 / c.width, 520 / c.height) for c in cuts)
     S["p_minis"] = [R.prep_sprite(c, s, False) for c in cuts]
-    S["p_names"] = [R.text_img(n, R.font("sans600", 34), fill=R.CREAM) for n in ["Pilarica del Cachirulo", "Pilarica Rosa", "Pilarica Verde"]]
+    S["p_names"] = [R.text_img(n, R.font("sans600", 38)) for n in CUARZOS]
+    for el, q in zip(S["prods"], CUARZOS):
+        el["sub"] = [R.fit_text(q + " · pan de oro", "sans600", 46, 940)]
     S["p_choose"] = R.text_img("Elige tu color", R.font("script", 150))
     S["p_price2"] = R.fit_text("Hechas a mano · en caja de regalo", "sans500", 44, 940, fill=R.SOFT)
 
