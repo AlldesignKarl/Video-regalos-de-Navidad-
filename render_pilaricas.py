@@ -48,7 +48,7 @@ def build():
     # Dónde comprar
     S["d_pin"] = pin_icon(120)
     S["d_k"] = R.text_img("YA DISPONIBLES EN", R.font("sans600", 34), tracking=9, shadow=True)
-    S["d_shop"] = R.fit_text("Las Cosas de Mónica", "serif", 96, 980, fill=R.CREAM)
+    S["d_shop"] = R.fit_text("Las Cosas de Monik", "serif", 96, 980, fill=R.CREAM)
     S["d_place"] = R.fit_text("Valdespartera · Zaragoza", "sans600", 48, 940, fill=R.SOFT)
     S["d_and"] = R.text_img("y en nuestra tienda online", R.font("script", 104))
     S["d_web"] = R.fit_text("alldesignkarl.com", "sans700", 76, 980, fill=R.CREAM)
