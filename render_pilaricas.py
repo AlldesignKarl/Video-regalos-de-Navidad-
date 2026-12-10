@@ -30,7 +30,7 @@ TL.append(("p_lineup", None, t0, t0 + 3.0))
 t0 += 3.0 - XF
 TL.append(("p_donde", None, t0, t0 + 3.4))
 t0 += 3.4 - XF
-TL.append(("b2b", None, t0, t0 + 4.6))     # ¿Tienes una tienda?
+TL.append(("p_b2b", None, t0, t0 + 4.6))   # tiendas: escríbenos al WhatsApp
 t0 += 4.6 - XF
 TL.append(("outro", None, t0, R.DUR))
 R.TIMELINE = TL
@@ -54,6 +54,14 @@ def build():
     S["d_place"] = R.fit_text("Valdespartera · Zaragoza", "sans600", 48, 940, fill=R.SOFT)
     S["d_and"] = R.text_img("y en nuestra tienda online", R.font("script", 104))
     S["d_web"] = R.fit_text("alldesignkarl.com", "sans700", 76, 980, fill=R.CREAM)
+    # Tiendas: escríbenos al WhatsApp
+    S["w_ico"] = R.icon("tienda", 120)
+    S["w_1"] = R.fit_text("Si tienes una tienda", "serif", 92, 980, fill=R.CREAM)
+    S["w_2"] = R.fit_text("y quieres colaborar", "script", 132, 980)
+    S["w_3"] = R.fit_text("con nosotros,", "script", 132, 980)
+    S["w_k"] = R.text_img("ESCRÍBENOS AL WHATSAPP", R.font("sans700", 38), tracking=7, shadow=True)
+    S["w_wa"] = whatsapp_icon(110)
+    S["w_tel"] = R.fit_text((R.CONTACT.get("telefono") or "").strip(), "sans700", 96, 760, fill=R.CREAM)
     minis = []
     cuts = [R.load_cut(f) for f in ["09-copo-rojo-negro.jpg", "10-pilarica-rosa.jpg", "11-pilarica-verde.jpg"]]
     s = min(min(430 / c.width, 520 / c.height) for c in cuts)
@@ -83,6 +91,57 @@ def pin_icon(size):
     g = R.gold_gradient(size, size).convert("RGBA")
     g.putalpha(m)
     return g
+
+
+def whatsapp_icon(size):
+    from PIL import ImageDraw
+    ss = 4
+    S_ = size * ss
+    m = Image.new("L", (S_, S_), 0)
+    d = ImageDraw.Draw(m)
+    lw = int(S_ * 0.045)
+    d.ellipse((lw, lw, S_ - lw, S_ - lw), outline=255, width=lw)
+    c = S_ / 2
+    u = S_ * 0.2
+    # bocadillo con colita
+    d.ellipse((c - u * 1.2, c - u * 1.2, c + u * 1.2, c + u * 1.2), outline=255, width=lw)
+    d.polygon([(c - u * 1.05, c + u * 0.6), (c - u * 1.35, c + u * 1.35), (c - u * 0.55, c + u * 1.05)], fill=255)
+    # auricular
+    d.arc((c - u * 0.6, c - u * 0.6, c + u * 0.6, c + u * 0.6), 100, 260, fill=255, width=int(lw * 1.3))
+    d.ellipse((c - u * 0.62, c - u * 0.72, c - u * 0.3, c - u * 0.42), fill=255)
+    d.ellipse((c - u * 0.62, c + u * 0.42, c - u * 0.3, c + u * 0.72), fill=255)
+    m = m.resize((size, size), Image.LANCZOS)
+    g = R.gold_gradient(size, size).convert("RGBA")
+    g.putalpha(m)
+    return g
+
+
+def scene_b2b(t, dur):
+    S = R.S
+    fr = R.stage_frame(S["plain"])
+    y = 480
+    R.reveal(fr, S["w_ico"], R.W / 2, y, t, 0.1)
+    y += S["w_ico"].height + 40
+    R.reveal(fr, S["w_1"], R.W / 2, y, t, 0.25)
+    y += S["w_1"].height + 30
+    R.reveal(fr, S["w_2"], R.W / 2, y, t, 0.45, 0.8)
+    y += S["w_2"].height - 10
+    R.reveal(fr, S["w_3"], R.W / 2, y, t, 0.6, 0.8)
+    y += S["w_3"].height + 40
+    p = R.ease_out((t - 0.8) / 0.8)
+    dv = S["div"]
+    if p > 0:
+        R.paste_c(fr, dv.crop((int(dv.width / 2 * (1 - p)), 0, max(int(dv.width / 2 * (1 + p)), 1), dv.height)), R.W / 2, y, p)
+    y += 70
+    R.reveal(fr, S["w_k"], R.W / 2, y, t, 0.9)
+    y += S["w_k"].height + 34
+    ic, tx = S["w_wa"], S["w_tel"]
+    p = R.ease_out((t - 1.05) / 0.7)
+    bw = ic.width + 30 + tx.width
+    x0 = R.W / 2 - bw / 2
+    R.paste(fr, ic, x0, y + (1 - p) * 30, p)
+    R.paste(fr, tx, x0 + ic.width + 30, y + ic.height / 2 - tx.height / 2 + (1 - p) * 30, p)
+    return fr
 
 
 def scene_donde(t, dur):
@@ -142,8 +201,8 @@ def scene(kind, idx, t, dur):
         return scene_lineup(t * 1.25, dur)
     if kind == "p_donde":
         return scene_donde(t * 1.3, dur)
-    if kind == "b2b":                      # el texto aparece antes: escena más corta
-        return R.scene_b2b(t * 1.7, dur)
+    if kind == "p_b2b":
+        return scene_b2b(t * 1.5, dur)
     if kind == "outro":
         return R.scene_outro(t * 1.8, dur)
     return _scene(kind, idx, t, dur)
