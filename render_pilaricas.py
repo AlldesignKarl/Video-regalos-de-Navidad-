@@ -11,11 +11,11 @@ import render as R
 
 R.DUR = 22.0
 R.PRODUCTS = [
-    dict(file="09-copo-rojo-negro.jpg", label="PILARICA DE PIEDRAS PRECIOSAS", title="Rojo y negro", sub="Resina cerámica y pan de oro",
+    dict(file="09-copo-rojo-negro.jpg", label="PIEDRAS PRECIOSAS", title="Pilarica del Cachirulo", sub="Resina cerámica y pan de oro",
          bg="negro_oro", fx="bokeh", plate=(6, 5, 4), z=(1.0, 1.05), c=None),
-    dict(file="10-pilarica-rosa.jpg", label="PILARICA DE PIEDRAS PRECIOSAS", title="Rosa", sub="Resina cerámica y pan de oro",
+    dict(file="10-pilarica-rosa.jpg", label="PIEDRAS PRECIOSAS", title="Pilarica Rosa", sub="Resina cerámica y pan de oro",
          bg="invierno_pastel", fx="snow", plate=(30, 28, 66), z=(1.0, 1.05), c=None),
-    dict(file="11-pilarica-verde.jpg", label="PILARICA DE PIEDRAS PRECIOSAS", title="Verde", sub="Resina cerámica y pan de oro",
+    dict(file="11-pilarica-verde.jpg", label="PIEDRAS PRECIOSAS", title="Pilarica Verde", sub="Resina cerámica y pan de oro",
          bg="ramas_abeto", fx="none", plate=(6, 20, 12), z=(1.0, 1.05), c=None),
 ]
 XF = R.XF
@@ -54,10 +54,9 @@ def build():
     cuts = [R.load_cut(f) for f in ["09-copo-rojo-negro.jpg", "10-pilarica-rosa.jpg", "11-pilarica-verde.jpg"]]
     s = min(min(430 / c.width, 520 / c.height) for c in cuts)
     S["p_minis"] = [R.prep_sprite(c, s, False) for c in cuts]
-    S["p_names"] = [R.text_img(n, R.font("sans600", 34), fill=R.CREAM) for n in ["Rojo y negro", "Rosa", "Verde"]]
+    S["p_names"] = [R.text_img(n, R.font("sans600", 34), fill=R.CREAM) for n in ["Pilarica del Cachirulo", "Pilarica Rosa", "Pilarica Verde"]]
     S["p_choose"] = R.text_img("Elige tu color", R.font("script", 150))
-    S["p_price"] = R.text_img("50,93 €", R.font("serif", 88), fill=R.CREAM)
-    S["p_price2"] = R.fit_text("IVA incluido · en caja de regalo", "sans500", 40, 940, fill=R.SOFT)
+    S["p_price2"] = R.fit_text("Hechas a mano · en caja de regalo", "sans500", 44, 940, fill=R.SOFT)
 
 
 def pin_icon(size):
@@ -126,8 +125,7 @@ def scene_lineup(t, dur):
         R.place(fr, m, cx, base + (1 - p) * 40, 1.0, p, reflect=False)
         R.reveal(fr, S["p_names"][k], cx, base + 8, t, 0.3 + k * 0.12, 0.6, 16)
     R.reveal(fr, S["p_choose"], R.W / 2, 1335, t, 0.6, 0.7)
-    R.reveal(fr, S["p_price"], R.W / 2, 1530, t, 0.85, 0.6)
-    R.reveal(fr, S["p_price2"], R.W / 2, 1648, t, 1.0, 0.6)
+    R.reveal(fr, S["p_price2"], R.W / 2, 1545, t, 0.9, 0.6)
     return fr
 
 
