@@ -26,9 +26,11 @@ t0 = 3.0 - XF
 for i in range(len(R.PRODUCTS)):
     TL.append(("product", i, t0, t0 + 2.8))
     t0 += 2.8 - XF
-TL.append(("p_lineup", None, t0, t0 + 3.8))
-t0 += 3.8 - XF
-TL.append(("p_donde", None, t0, t0 + 4.6))
+TL.append(("p_lineup", None, t0, t0 + 3.0))
+t0 += 3.0 - XF
+TL.append(("p_donde", None, t0, t0 + 3.4))
+t0 += 3.4 - XF
+TL.append(("b2b", None, t0, t0 + 4.6))     # ¿Tienes una tienda?
 t0 += 4.6 - XF
 TL.append(("outro", None, t0, R.DUR))
 R.TIMELINE = TL
@@ -137,9 +139,13 @@ def scene(kind, idx, t, dur):
     if kind == "p_intro":
         return scene_intro(t, dur)
     if kind == "p_lineup":
-        return scene_lineup(t, dur)
+        return scene_lineup(t * 1.25, dur)
     if kind == "p_donde":
-        return scene_donde(t, dur)
+        return scene_donde(t * 1.3, dur)
+    if kind == "b2b":                      # el texto aparece antes: escena más corta
+        return R.scene_b2b(t * 1.7, dur)
+    if kind == "outro":
+        return R.scene_outro(t * 1.8, dur)
     return _scene(kind, idx, t, dur)
 
 
