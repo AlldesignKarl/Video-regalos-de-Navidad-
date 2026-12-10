@@ -9,10 +9,8 @@ from PIL import Image
 
 import render as R
 
-R.DUR = 20.0
+R.DUR = 18.0
 R.PRODUCTS = [
-    dict(file="01-copo-amatista.jpg", label="PILARICA DE PIEDRAS PRECIOSAS", title="Morado", sub="Resina cerámica y pan de oro",
-         bg="bosque_nevado", fx="snow", plate=(8, 14, 34), z=(1.0, 1.05), c=None),
     dict(file="09-copo-rojo-negro.jpg", label="PILARICA DE PIEDRAS PRECIOSAS", title="Rojo y negro", sub="Resina cerámica y pan de oro",
          bg="negro_oro", fx="bokeh", plate=(6, 5, 4), z=(1.0, 1.05), c=None),
     dict(file="10-pilarica-rosa.jpg", label="PILARICA DE PIEDRAS PRECIOSAS", title="Rosa", sub="Resina cerámica y pan de oro",
@@ -23,7 +21,7 @@ R.PRODUCTS = [
 XF = R.XF
 TL = [("p_intro", None, 0.0, 3.0)]
 t0 = 3.0 - XF
-for i in range(4):
+for i in range(len(R.PRODUCTS)):
     TL.append(("product", i, t0, t0 + 2.8))
     t0 += 2.8 - XF
 TL.append(("p_lineup", None, t0, t0 + 3.8))
@@ -44,10 +42,10 @@ def build():
     S["p_t2"] = R.fit_text("de Piedras Preciosas", "serif", 74, 960, fill=R.CREAM)
     S["p_s"] = R.fit_text("Hechas a mano, con pan de oro", "serif-it", 48, 960, fill=R.SOFT)
     minis = []
-    cuts = [R.load_cut(f) for f in ["01-copo-amatista.jpg", "09-copo-rojo-negro.jpg", "10-pilarica-rosa.jpg", "11-pilarica-verde.jpg"]]
-    s = min(min(380 / c.width, 470 / c.height) for c in cuts)
+    cuts = [R.load_cut(f) for f in ["09-copo-rojo-negro.jpg", "10-pilarica-rosa.jpg", "11-pilarica-verde.jpg"]]
+    s = min(min(430 / c.width, 520 / c.height) for c in cuts)
     S["p_minis"] = [R.prep_sprite(c, s, False) for c in cuts]
-    S["p_names"] = [R.text_img(n, R.font("sans600", 34), fill=R.CREAM) for n in ["Morado", "Rojo y negro", "Rosa", "Verde"]]
+    S["p_names"] = [R.text_img(n, R.font("sans600", 34), fill=R.CREAM) for n in ["Rojo y negro", "Rosa", "Verde"]]
     S["p_choose"] = R.text_img("Elige tu color", R.font("script", 150))
     S["p_price"] = R.text_img("50,93 €", R.font("serif", 88), fill=R.CREAM)
     S["p_price2"] = R.fit_text("IVA incluido · en caja de regalo", "sans500", 40, 940, fill=R.SOFT)
@@ -69,16 +67,15 @@ def scene_intro(t, dur):
 def scene_lineup(t, dur):
     S = R.S
     fr = R.stage_frame(S["plain"])
-    xs = [R.W / 2 - 250, R.W / 2 + 250]
-    bases = [660, 1240]
+    spots = [(R.W / 2, 700), (R.W / 2 - 260, 1255), (R.W / 2 + 260, 1255)]   # en triángulo
     for k, m in enumerate(S["p_minis"]):
-        cx, base = xs[k % 2], bases[k // 2]
+        cx, base = spots[k]
         p = R.ease_out((t - 0.1 - k * 0.12) / 0.7)
         R.place(fr, m, cx, base + (1 - p) * 40, 1.0, p, reflect=False)
         R.reveal(fr, S["p_names"][k], cx, base + 8, t, 0.3 + k * 0.12, 0.6, 16)
-    R.reveal(fr, S["p_choose"], R.W / 2, 1320, t, 0.6, 0.7)
-    R.reveal(fr, S["p_price"], R.W / 2, 1520, t, 0.85, 0.6)
-    R.reveal(fr, S["p_price2"], R.W / 2, 1640, t, 1.0, 0.6)
+    R.reveal(fr, S["p_choose"], R.W / 2, 1335, t, 0.6, 0.7)
+    R.reveal(fr, S["p_price"], R.W / 2, 1530, t, 0.85, 0.6)
+    R.reveal(fr, S["p_price2"], R.W / 2, 1648, t, 1.0, 0.6)
     return fr
 
 
