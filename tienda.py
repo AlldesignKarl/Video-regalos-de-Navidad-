@@ -9,6 +9,8 @@ FOTOS = {
     "pilarica-osito-verde": "06-osito-verde",
     "pilarica-pan-de-oro-morado": "01-copo-amatista",
     "pilarica-pan-de-oro-rojo-negro": "09-copo-rojo-negro",
+    "pilarica-pan-de-oro-rosa": "10-pilarica-rosa",
+    "pilarica-pan-de-oro-verde": "11-pilarica-verde",
     "vela-angelito-frente": "02b-vela-angel-frente",
     "vela-angelito-lado": "02a-vela-angel-lado",
     "vela-obsidiana-oro": "08-vela-negra-oro",
